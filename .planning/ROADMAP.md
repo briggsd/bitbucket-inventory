@@ -12,7 +12,7 @@ Three phases deliver the full product. Phase 1 builds the MCP adapter, storage f
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - MCP adapter, SQLite storage, repo inventory, scan session model
+- [x] **Phase 1: Foundation** - MCP adapter, SQLite storage, repo inventory, scan session model (completed 2026-04-20)
 - [ ] **Phase 2: Package Graph + Killer Demo** - Package dep extraction, health scoring, HTML report with critical-path visualization
 - [ ] **Phase 3: Full Relationship Map** - API/service-call edges, duplicate-code detection, report filter polish
 
@@ -28,11 +28,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. When a rate limit is hit (429), the scan retries with backoff and jitter rather than crashing or silently skipping repos; any unrecoverable fetch failures are marked `fetch_failed` in the database
   4. The SQLite database can be queried directly (e.g., `sqlite3 scan.db "SELECT name, language, last_commit FROM repos WHERE active=1"`) to enumerate active repos with metadata
   5. A crashed scan (process killed mid-run) leaves `status='in_progress'` and does NOT shadow the previous complete scan on the next run
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 
 Plans:
-- [ ] 01-01-PLAN.md — MCP adapter + rate-limit + WAL SQLite + scan-session state machine + doctor subcommand (wave 1)
-- [ ] 01-02-PLAN.md — Inventory extractors + SHA-cache gate + file-cache + scan orchestrator + INV-05 queryability (wave 2, depends on 01-01)
+- [x] 01-01-PLAN.md — MCP adapter + rate-limit + WAL SQLite + scan-session state machine + doctor subcommand (wave 1)
+- [x] 01-02-PLAN.md — Inventory extractors + SHA-cache gate + file-cache + scan orchestrator + INV-05 queryability (wave 2, depends on 01-01)
 
 ### Phase 2: Package Graph + Killer Demo
 **Goal**: Extract cross-repo package dependency edges from manifests and AST imports, compute fan-in and betweenness centrality health scores, and ship a self-contained HTML report where the critical-path repos are visually prominent — the killer demo at minimum viable fidelity.
@@ -77,6 +77,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/2 | Not started | - |
+| 1. Foundation | 2/2 | Complete    | 2026-04-20 |
 | 2. Package Graph + Killer Demo | 0/3 | Not started | - |
 | 3. Full Relationship Map | 0/2 | Not started | - |
