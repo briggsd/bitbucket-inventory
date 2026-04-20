@@ -5,6 +5,12 @@
 // Pitfall H7 extension (Plan 01-02): the MCP adapter's connect() already translates 401 at
 // handshake time. Rovo MCP tokens can also expire mid-scan, so we ALSO translate 401 at
 // call-time here. The scan orchestrator maps AuthExpiredError to exit 2 (aborted, not partial).
+//
+// Backoff policy (WR-01): when the server returns a Retry-After hint we treat it as a FLOOR
+// (sleep exactly that long, capped at MAX_DELAY_MS) rather than adding jitter on top — adding
+// jitter doubles the server-requested wait and contradicts the header's semantics. When no hint
+// is provided we use "full jitter" (range [0, exp]) against an exponential backoff, which is the
+// standard thundering-herd avoidance pattern.
 
 import PQueue from "p-queue";
 import { AuthExpiredError, RateLimitError } from "./errors.js";
@@ -39,10 +45,10 @@ export async function callToolWithRetry<T>(fn: () => Promise<T>, opts: RetryOpts
         onRetry?.();
         const hint = parseRetryAfterMs(err);
         lastRetryAfter = hint;
-        const backoff = hint ?? base * 2 ** attempt;
-        const jitter = Math.random() * backoff;
-        const delay = Math.min(backoff + jitter, MAX_DELAY_MS);
-        await sleep(delay);
+        // WR-01: Retry-After is a floor (exact wait); without a hint, full jitter on exp backoff.
+        const exp = Math.min(base * 2 ** attempt, MAX_DELAY_MS);
+        const delay = hint ?? Math.random() * exp;
+        await sleep(Math.min(delay, MAX_DELAY_MS));
       }
     }
     throw new RateLimitError(max, lastRetryAfter);
