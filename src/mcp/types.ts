@@ -13,7 +13,10 @@ export interface RepoRecord {
   size_bytes: number | null;
   default_branch: string;
   head_sha: string;
-  last_commit_at: string;
+  // WR-04: may be null for newly-created repos with no commits (no mainbranch.target.date).
+  // isActive() treats null as inactive rather than throwing, so the repo is not classified as
+  // fetch_failed for benign upstream data-quality gaps.
+  last_commit_at: string | null;
   created_at: string;
 }
 

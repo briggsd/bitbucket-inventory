@@ -253,11 +253,13 @@ function parseRepoListResult(
       default_branch:
         stringField(mainBranch, "name") ?? stringField(rec, "default_branch") ?? "main",
       head_sha: stringField(mainTarget, "hash") ?? stringField(rec, "head_sha") ?? "",
+      // WR-04: leave last_commit_at as null when the upstream response has no date. isActive()
+      // returns false for null rather than throwing, avoiding confusing "invalid ISO date: "
+      // fetch_failed reports for empty/archived repos.
       last_commit_at:
         stringField(mainTarget, "date") ??
         stringField(rec, "updated_on") ??
-        stringField(rec, "last_commit_at") ??
-        "",
+        stringField(rec, "last_commit_at"),
       created_at: stringField(rec, "created_on") ?? stringField(rec, "created_at") ?? "",
     });
   }
