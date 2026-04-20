@@ -36,8 +36,11 @@ export function resolveActiveDays(cliValue: string | undefined): number {
   const raw = cliValue ?? process.env.BITBUCKET_REVIEW_ACTIVE_DAYS;
   if (!raw) return 90;
   const n = Number.parseInt(raw, 10);
-  if (!Number.isFinite(n) || n <= 0) {
-    throw new Error(`invalid active-days: ${raw}`);
+  // WR-06: cap at 100 years (36,500 days). Beyond this, n * 86_400_000 approaches 2^53 and
+  // loses precision in isActive()'s cutoff computation. 100y is a far-larger-than-reasonable
+  // sentinel; a CLI using this flag at all typically passes values in the 30–365 range.
+  if (!Number.isFinite(n) || n <= 0 || n > 36_500) {
+    throw new Error(`invalid active-days: ${raw} (must be 1..36500)`);
   }
   return n;
 }
