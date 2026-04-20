@@ -1,5 +1,8 @@
 // T1-T4 — openDb runs migrations, sets WAL + foreign_keys + user_version, and is idempotent.
 
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { openDb } from "../../src/storage/db.js";
@@ -28,9 +31,11 @@ describe("migrations", () => {
   });
 
   it("T2: openDb on already-migrated DB is idempotent (user_version stays 1)", () => {
-    // Use a shared in-memory DB name pattern so two openings see the same DB
-    // Actually better-sqlite3 :memory: gives separate DBs. Use a physical temp file.
-    const path = `C:\\Users\\jedan\\AppData\\Local\\Temp\\bbr-test-${Date.now()}-${Math.random().toString(36).slice(2)}.db`;
+    // better-sqlite3 :memory: gives separate DBs per open. Use a physical temp file so both
+    // openDb() calls see the same database. mkdtempSync gives us a portable unique dir under
+    // the OS temp root; rmSync({ recursive, force }) cleans up wal/shm implicitly (WR-02/WR-03).
+    const dir = mkdtempSync(join(tmpdir(), "bbr-test-"));
+    const path = join(dir, "test.db");
     const db1 = openDb(path);
     expect(db1.pragma("user_version", { simple: true })).toBe(1);
     db1.close();
@@ -52,36 +57,22 @@ describe("migrations", () => {
       ]);
     } finally {
       db2.close();
-      // Cleanup
-      try {
-        const fs = require("node:fs");
-        fs.unlinkSync(path);
-        fs.unlinkSync(`${path}-shm`);
-        fs.unlinkSync(`${path}-wal`);
-      } catch {
-        /* cleanup best-effort */
-      }
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
   it("T3: journal_mode is 'wal' and foreign_keys is on", () => {
     // WAL mode requires a file-backed DB; :memory: does not actually switch to WAL.
-    // Use a physical temp file.
-    const path = `C:\\Users\\jedan\\AppData\\Local\\Temp\\bbr-test-${Date.now()}-${Math.random().toString(36).slice(2)}.db`;
+    // Use a portable temp directory (WR-02/WR-03).
+    const dir = mkdtempSync(join(tmpdir(), "bbr-test-"));
+    const path = join(dir, "test.db");
     const db = openDb(path);
     try {
       expect(db.pragma("journal_mode", { simple: true })).toBe("wal");
       expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
     } finally {
       db.close();
-      try {
-        const fs = require("node:fs");
-        fs.unlinkSync(path);
-        fs.unlinkSync(`${path}-shm`);
-        fs.unlinkSync(`${path}-wal`);
-      } catch {
-        /* ignore */
-      }
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
