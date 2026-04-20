@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { registerDoctorCommand } from "../src/cli/commands/doctor.js";
+import { registerScanCommand } from "../src/cli/commands/scan.js";
 import { EXIT_ABORTED, EXIT_USAGE } from "../src/cli/exit.js";
 
 const program = new Command();
@@ -12,7 +13,7 @@ program
   .showHelpAfterError();
 
 registerDoctorCommand(program);
-// TODO(Plan 01-02): registerScanCommand(program);
+registerScanCommand(program);
 
 if (process.argv.length <= 2) {
   program.outputHelp();

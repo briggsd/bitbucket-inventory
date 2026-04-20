@@ -127,20 +127,23 @@ export async function getFileOrDirectory(
     ref: string;
     path: string;
     maxDepth?: number;
+    onRetryAttempt?: () => void;
   },
 ): Promise<TreeResult> {
-  const result = await callToolWithRetry(() =>
-    session.client.callTool({
-      name: "bitbucketRepoContent",
-      arguments: {
-        action: "files.get",
-        workspace: args.workspace,
-        repo_slug: args.repoSlug,
-        commit: args.ref,
-        path: args.path,
-        ...(args.maxDepth !== undefined ? { max_depth: args.maxDepth } : {}),
-      },
-    }),
+  const result = await callToolWithRetry(
+    () =>
+      session.client.callTool({
+        name: "bitbucketRepoContent",
+        arguments: {
+          action: "files.get",
+          workspace: args.workspace,
+          repo_slug: args.repoSlug,
+          commit: args.ref,
+          path: args.path,
+          ...(args.maxDepth !== undefined ? { max_depth: args.maxDepth } : {}),
+        },
+      }),
+    args.onRetryAttempt ? { onRetryAttempt: args.onRetryAttempt } : {},
   );
   if (result.isError) {
     throw new McpToolError("bitbucketRepoContent.files.get", firstTextContent(result));

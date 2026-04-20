@@ -1,9 +1,13 @@
 // Concurrency-limited task queue with 429/503 retry + Retry-After + full jitter.
 // Implements FOUND-03 (never silently skip) and Pitfall C2 (rate-limit silent partial data).
 // Never retries 401/403/404/400 — Pitfall H7.
+//
+// Pitfall H7 extension (Plan 01-02): the MCP adapter's connect() already translates 401 at
+// handshake time. Rovo MCP tokens can also expire mid-scan, so we ALSO translate 401 at
+// call-time here. The scan orchestrator maps AuthExpiredError to exit 2 (aborted, not partial).
 
 import PQueue from "p-queue";
-import { RateLimitError } from "./errors.js";
+import { AuthExpiredError, RateLimitError } from "./errors.js";
 
 const queue = new PQueue({ concurrency: 5 });
 const MAX_DELAY_MS = 60_000;
@@ -11,11 +15,16 @@ const MAX_DELAY_MS = 60_000;
 export interface RetryOpts {
   maxAttempts?: number;
   baseDelayMs?: number;
+  // Called once per retry attempt that was retryable (429/503/timeout). Lets callers count
+  // 429s even when the operation ultimately succeeds — T5 (SC3b): 2x 429 then success should
+  // still increment rate_limit_429s by 2.
+  onRetryAttempt?: () => void;
 }
 
 export async function callToolWithRetry<T>(fn: () => Promise<T>, opts: RetryOpts = {}): Promise<T> {
   const max = opts.maxAttempts ?? 3;
   const base = opts.baseDelayMs ?? 1000;
+  const onRetry = opts.onRetryAttempt;
 
   const task = async (): Promise<T> => {
     let lastRetryAfter: number | null = null;
@@ -23,9 +32,11 @@ export async function callToolWithRetry<T>(fn: () => Promise<T>, opts: RetryOpts
       try {
         return await fn();
       } catch (err) {
+        if (is401(err)) throw new AuthExpiredError();
         if (!isRetryable(err)) throw err;
         if (attempt === max - 1) throw new RateLimitError(max, lastRetryAfter);
 
+        onRetry?.();
         const hint = parseRetryAfterMs(err);
         lastRetryAfter = hint;
         const backoff = hint ?? base * 2 ** attempt;
@@ -39,6 +50,17 @@ export async function callToolWithRetry<T>(fn: () => Promise<T>, opts: RetryOpts
 
   // Cast: PQueue.add returns undefined on timeout, but we never set a timeout.
   return queue.add(task) as Promise<T>;
+}
+
+export function is401(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const rec = err as Record<string, unknown>;
+  if (rec.status === 401 || rec.status === 403) return true;
+  const respStatus = asRecord(rec.response)?.status;
+  if (respStatus === 401 || respStatus === 403) return true;
+  const code = rec.code;
+  if (typeof code === "string" && (code === "UNAUTHORIZED" || code === "FORBIDDEN")) return true;
+  return false;
 }
 
 export function parseRetryAfterMs(err: unknown): number | null {

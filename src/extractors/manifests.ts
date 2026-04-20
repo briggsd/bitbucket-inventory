@@ -43,8 +43,8 @@ export async function detectManifests(args: {
   repoSlug: string;
   ref: string;
   capabilities: CapabilityMatrix;
+  onRetryAttempt?: () => void;
 }): Promise<{ flags: ManifestFlags; entries: DirectoryEntry[] }> {
-  const flags = emptyFlags();
   const useMaxDepth = args.capabilities.max_depth_supported === "OK";
 
   const tree = await getFileOrDirectory(args.session, {
@@ -53,9 +53,15 @@ export async function detectManifests(args: {
     ref: args.ref,
     path: "/",
     ...(useMaxDepth ? { maxDepth: 3 } : {}),
+    ...(args.onRetryAttempt ? { onRetryAttempt: args.onRetryAttempt } : {}),
   });
 
   const entries: DirectoryEntry[] = tree.kind === "directory" ? tree.entries : [];
+  return { flags: deriveFlagsFromEntries(entries), entries };
+}
+
+export function deriveFlagsFromEntries(entries: DirectoryEntry[]): ManifestFlags {
+  const flags = emptyFlags();
   for (const e of entries) {
     if (e.kind !== "file") continue;
     const basename = e.path.split("/").pop() ?? "";
@@ -67,5 +73,5 @@ export async function detectManifests(args: {
     else if (basename === "go.mod") flags.has_go_mod = true;
     else if (basename.endsWith(".csproj")) flags.has_csproj = true;
   }
-  return { flags, entries };
+  return flags;
 }

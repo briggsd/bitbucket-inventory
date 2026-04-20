@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { RateLimitError } from "../../src/mcp/errors.js";
+import { AuthExpiredError, RateLimitError } from "../../src/mcp/errors.js";
 import { callToolWithRetry, isRetryable, parseRetryAfterMs } from "../../src/mcp/rate-limit.js";
 
 // Helpers to build SDK-shaped errors.
@@ -63,12 +63,16 @@ describe("callToolWithRetry", () => {
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
-  it("T4: 401 throws immediately with zero retries (Pitfall H7 boundary)", async () => {
+  it("T4: 401 throws AuthExpiredError immediately with zero retries (Pitfall H7 boundary)", async () => {
+    // Plan 01-02: the rate-limit wrapper translates 401 into AuthExpiredError so the scan
+    // orchestrator can recognise auth expiry mid-scan and abort (exit 2).
     const err = http401();
     const fn = vi.fn(async () => {
       throw err;
     });
-    await expect(callToolWithRetry(fn, { maxAttempts: 3, baseDelayMs: 10 })).rejects.toBe(err);
+    await expect(callToolWithRetry(fn, { maxAttempts: 3, baseDelayMs: 10 })).rejects.toBeInstanceOf(
+      AuthExpiredError,
+    );
     expect(fn).toHaveBeenCalledTimes(1);
   });
 

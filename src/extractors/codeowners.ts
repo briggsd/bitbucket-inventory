@@ -6,7 +6,12 @@
 import { parse } from "codeowners-utils";
 import type { CapabilityMatrix } from "../mcp/capabilities.js";
 import { getCommits, getFileOrDirectory } from "../mcp/client.js";
+import { AuthExpiredError } from "../mcp/errors.js";
 import type { McpSession } from "../mcp/types.js";
+
+function isAuthError(e: unknown): boolean {
+  return e instanceof AuthExpiredError;
+}
 
 // Pitfall 4: Bitbucket Cloud CODEOWNERS is at `.bitbucket/CODEOWNERS` (NOT `.github/` and NOT
 // the repo root). We still probe the GitHub-style paths last as a graceful fallback for teams
@@ -29,6 +34,7 @@ export async function resolveOwner(args: {
   repoSlug: string;
   ref: string;
   capabilities: CapabilityMatrix;
+  onRetryAttempt?: () => void;
 }): Promise<OwnerResolution> {
   // 1. Probe each known CODEOWNERS location in strict order.
   for (const path of PROBE_PATHS) {
@@ -38,14 +44,17 @@ export async function resolveOwner(args: {
         repoSlug: args.repoSlug,
         ref: args.ref,
         path,
+        ...(args.onRetryAttempt ? { onRetryAttempt: args.onRetryAttempt } : {}),
       });
       if (result.kind === "file") {
         const text = result.bytes.toString("utf8");
         const owner = pickOwnerForRoot(text);
         if (owner) return { owner, source: "codeowners" };
       }
-    } catch {
-      // 404 / McpToolError — try next probe path.
+    } catch (e) {
+      // 404 / McpToolError — try next probe path. BUT: AuthExpiredError must bubble up
+      // so the scan orchestrator aborts (Pitfall H7 — fail loudly).
+      if (isAuthError(e)) throw e;
     }
   }
 
@@ -68,8 +77,10 @@ export async function resolveOwner(args: {
         const first = sorted[0];
         if (first) return { owner: first[0], source: "most_frequent_committer" };
       }
-    } catch {
-      // Fall through to 'none'.
+    } catch (e) {
+      // AuthExpired must still bubble up here.
+      if (isAuthError(e)) throw e;
+      // Otherwise fall through to 'none'.
     }
   }
 
