@@ -28,11 +28,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. When a rate limit is hit (429), the scan retries with backoff and jitter rather than crashing or silently skipping repos; any unrecoverable fetch failures are marked `fetch_failed` in the database
   4. The SQLite database can be queried directly (e.g., `sqlite3 scan.db "SELECT name, language, last_commit FROM repos WHERE active=1"`) to enumerate active repos with metadata
   5. A crashed scan (process killed mid-run) leaves `status='in_progress'` and does NOT shadow the previous complete scan on the next run
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 01-01: MCP adapter, rate-limit retry layer, WAL-mode SQLite schema with scan session model
-- [ ] 01-02: Inventory extractor (metadata, active flag, owner, manifest detection, SHA-cache gate, CLI flags)
+- [ ] 01-01-PLAN.md — MCP adapter + rate-limit + WAL SQLite + scan-session state machine + doctor subcommand (wave 1)
+- [ ] 01-02-PLAN.md — Inventory extractors + SHA-cache gate + file-cache + scan orchestrator + INV-05 queryability (wave 2, depends on 01-01)
 
 ### Phase 2: Package Graph + Killer Demo
 **Goal**: Extract cross-repo package dependency edges from manifests and AST imports, compute fan-in and betweenness centrality health scores, and ship a self-contained HTML report where the critical-path repos are visually prominent — the killer demo at minimum viable fidelity.
