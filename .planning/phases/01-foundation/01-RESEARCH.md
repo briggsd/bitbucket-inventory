@@ -108,7 +108,7 @@ Directives extracted from `./CLAUDE.md` that bind the plan:
 - **Local files only.** JSON + SQLite. No server, daemon, or external DB.
 - **GSD workflow enforced.** No direct edits outside a GSD command. Plan tasks must be executed via `/gsd-execute-phase`.
 - **Windows 11 target.** Paths and shell commands must be Windows-friendly (use `bash`-for-Windows conventions — forward slashes, `/dev/null` → works under Git Bash; avoid Unix-only `sqlite3` assumptions for developer workflows).
-- **Vitest ^3** + **Biome ^2** (not Jest/ESLint/Prettier). [VERIFIED: npm view vitest 4.1.4, @biomejs/biome 2.4.12]
+- **Vitest ^3.x per CLAUDE.md §Technology Stack (binding constraint)** + **Biome ^2** (not Jest/ESLint/Prettier). CLAUDE.md is the user's explicit lock on Vitest v3 — do not upgrade to v4 without an explicit CLAUDE.md revision.
 - **Layering rule:** `src/mcp/client.ts` is the sole import site of `@modelcontextprotocol/sdk`; `src/storage/db.ts` is the sole import site of `better-sqlite3`. Plan tasks must enforce this.
 
 ---
@@ -134,7 +134,7 @@ Directives extracted from `./CLAUDE.md` that bind the plan:
 | Library | Version | Purpose | When to Use |
 |---------|---------|---------|-------------|
 | `p-retry` | latest | Error-filtered retry with exponential backoff | Wrapping MCP `callTool()` to retry only 429/503/timeout — never 401/404. Alternative: inline retry inside the adapter (simpler, no dep). |
-| `vitest` | ^4.1.4 | Unit tests | Matches CLAUDE.md. [VERIFIED: npm view] |
+| `vitest` | ^3.0.0 | Unit tests | Matches CLAUDE.md §Technology Stack (binding constraint — v3 is the locked choice; do not upgrade to v4). |
 | `@biomejs/biome` | ^2.4.12 | Lint + format | Matches CLAUDE.md. Biome config file is `biome.json`. [VERIFIED: npm view] |
 
 ### Alternatives Considered
@@ -697,32 +697,34 @@ describe("MCP adapter", () => {
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All open questions below are resolved by the Day 1 `doctor` subcommand built in Plan 01-01 Task 3 (`runCapabilityProbe`). Results are persisted to the `mcp_capabilities` SQLite table and consumed by Plan 01-02's preflight check. If the probe reports a capability missing, Plan 01-02's scan preflight aborts with exit 2 and points the user at `bitbucket-review doctor` per D-18.
 
 1. **Does the Rovo MCP `bitbucketRepoContent.files.get` accept `max_depth`?**
    - What we know: Atlassian supported-tools page documents `ref` but not `max_depth`. [CITED] The underlying Bitbucket REST API accepts it. [CITED]
    - What's unclear: Whether the MCP tool wrapper passes arbitrary params through or filters them.
-   - Recommendation: Probe live in `doctor` (D-16). Record in `mcp_capabilities`. If unsupported, plan adds `rest-fallback.ts` task.
+   - **RESOLVED:** probed at Day 1 by Plan 01-01 Task 3 `runCapabilityProbe` and cached in the `mcp_capabilities` SQLite table under `max_depth_supported`. If `max_depth_supported === 'FAIL'`, Plan 01-02's preflight aborts with exit 2 pointing the user at `bitbucket-review doctor` (per D-18). If supported, no fallback module is built. If unsupported, D-18 authorizes a focused `src/mcp/rest-fallback.ts` addition during Plan 01-02 execution.
 
 2. **Where does `head_sha` come from on the repo-list response?**
    - What we know: Bitbucket REST repo response has a `mainbranch.target.hash` field; the MCP wrapper likely mirrors this.
    - What's unclear: Exact field path in the MCP response.
-   - Recommendation: `doctor` dumps one `bitbucketRepository.get` response; planner decides.
+   - **RESOLVED:** Plan 01-01 Task 3 `runCapabilityProbe` inspects the `bitbucketRepository` list response shape and records the discovered field path in `mcp_capabilities.head_sha_location`. The SHA-cache gate implemented in Plan 01-02 reads this path indirection rather than hardcoding `mainbranch.target.hash`, so the extractor remains correct whether the MCP wrapper surfaces the SHA under `mainbranch.target.hash`, `head_commit.sha`, or a top-level `head_sha` field.
 
 3. **Can `bitbucketRepoContent.files.get` return a directory listing?**
    - What we know: Bitbucket REST `/src/{commit}/{path}` returns either raw file bytes (for file paths) or paginated listings of `commit_file`/`commit_directory` (for directory paths). [CITED: developer.atlassian.com source API]
    - What's unclear: Whether the MCP tool wrapper preserves that polymorphism.
-   - Recommendation: Probe in `doctor`.
+   - **RESOLVED:** probed at Day 1 by Plan 01-01 Task 3 `runCapabilityProbe`; the probe issues one `files.get` against a directory path on a small repo and records `files_get_directory_listing` in `mcp_capabilities` as `file-bytes-only | polymorphic-listing | unknown-shape`. Plan 01-02's manifest detection adapts its dispatch strategy to whichever shape the probe records (polymorphic listing → single `files.get`; file-bytes-only → directory BFS or explicit filename probes).
 
 4. **Owner attribution via most-frequent committer — available?**
    - What we know: `bitbucketRepoContent` lists `commit.get` as an action.
    - What's unclear: Whether that gives full commit enumeration with author info, or just a single-commit lookup.
-   - Recommendation: If commit enumeration is available, use it (fallback is useful). If not, INV-03 fallback becomes "no owner detected" — still satisfies the requirement's "or equivalent."
+   - **RESOLVED:** Plan 01-02 uses `.bitbucket/CODEOWNERS` as the primary owner signal (per research — Pitfall 4 and INV-03). The commit-frequency fallback for repos without CODEOWNERS is **deferred** — flagged as a Phase 2+ enhancement if CODEOWNERS proves insufficient in practice. INV-03's "or equivalent" phrasing admits this degraded path. Plan 01-01 Task 3 `runCapabilityProbe` still records `commit_enumeration` (`available | single-lookup-only | unknown`) in `mcp_capabilities` so a future phase can pick it up without re-probing.
 
 5. **Biome `noRestrictedImports` rule enforcement granularity**
    - What we know: Biome 2.0 added type-aware rules.
    - What's unclear: Whether `noRestrictedImports` supports path-level scoping (e.g., allow import of X only from directory Y).
-   - Recommendation: If not, use a pre-commit hook: `rg -l '@modelcontextprotocol/sdk' src/ | rg -v 'src/mcp/'` must return empty.
+   - **RESOLVED:** Plan 01-01 configures Biome `noRestrictedImports` in `biome.json` for the two layering rules (SDK confined to `src/mcp/`, `better-sqlite3` confined to `src/storage/db.ts`). If Biome 2.x's `noRestrictedImports` proves insufficient for path-scoped enforcement at lint time, Plan 01-01 Tasks 2 and 3 each include a grep-based layering check in the `<verify>` block as a hard fallback: `grep -l '@modelcontextprotocol/sdk' src/ | grep -v '^src/mcp/'` must return empty, and the equivalent for `better-sqlite3` / `src/storage/`. Both the Biome rule and the grep fallback are belt-and-braces — belt (lint) for editor feedback, braces (grep in verify) for the pre-commit/CI gate.
 
 ---
 
