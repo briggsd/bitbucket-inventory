@@ -10,18 +10,9 @@ import type { AnyClientTransport } from "../../src/mcp/transport.js";
 // Build a minimal fake transport whose only operation is to throw at start().
 function fakeStartError(err: Error): AnyClientTransport {
   return {
-    // biome-ignore lint/suspicious/useAwait: test stub matches transport surface
-    async start() {
-      throw err;
-    },
-    // biome-ignore lint/suspicious/useAwait: test stub
-    async close() {
-      /* noop */
-    },
-    // biome-ignore lint/suspicious/useAwait: test stub
-    async send() {
-      /* noop */
-    },
+    start: () => Promise.reject(err),
+    close: () => Promise.resolve(),
+    send: () => Promise.resolve(),
     set onmessage(_v: unknown) {
       /* noop */
     },

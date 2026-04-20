@@ -126,8 +126,8 @@ describe("parseRetryAfterMs", () => {
     const err = http429(future);
     const ms = parseRetryAfterMs(err);
     expect(ms).not.toBeNull();
-    expect(ms!).toBeGreaterThan(0);
-    expect(ms!).toBeLessThan(5_000);
+    expect(ms ?? -1).toBeGreaterThan(0);
+    expect(ms ?? Number.POSITIVE_INFINITY).toBeLessThan(5_000);
   });
 
   it("returns null when retry-after is absent", () => {

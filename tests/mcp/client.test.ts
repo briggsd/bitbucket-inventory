@@ -132,7 +132,7 @@ describe("listRepos", () => {
         primary_language: "TypeScript",
         default_branch: "main",
       });
-      expect(repos[1]!.slug).toBe("service-b");
+      expect(repos[1]?.slug).toBe("service-b");
     } finally {
       await session.close();
     }
@@ -252,8 +252,8 @@ describe("getFileOrDirectory", () => {
       expect(res.kind).toBe("directory");
       if (res.kind === "directory") {
         expect(res.entries).toHaveLength(2);
-        expect(res.entries[0]!.kind).toBe("file");
-        expect(res.entries[1]!.kind).toBe("directory");
+        expect(res.entries[0]?.kind).toBe("file");
+        expect(res.entries[1]?.kind).toBe("directory");
       }
     } finally {
       await session.close();
