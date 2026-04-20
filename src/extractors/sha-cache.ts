@@ -18,6 +18,11 @@ export function shaCacheGate(args: {
   force: boolean;
 }): ShaCacheResult {
   if (args.force) return { hit: false, priorHeadSha: null };
+  // WR-05: an empty newHeadSha (parse boundary fallback when mainbranch.target.hash is missing —
+  // e.g., empty or archived repo) would otherwise match ANY prior row with an empty head_sha
+  // and copy forward stale enrichment across unrelated repos. Treat empty SHA as cache miss so
+  // enrichment proceeds normally and the downstream fetch either succeeds or fails loudly.
+  if (!args.newHeadSha) return { hit: false, priorHeadSha: null };
   const prior = findPreviousRepoSha(args.db, args.workspace, args.slug);
   return { hit: prior !== null && prior === args.newHeadSha, priorHeadSha: prior };
 }
