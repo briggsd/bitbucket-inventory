@@ -141,67 +141,73 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FOUND-01 | TBD | Pending |
-| FOUND-02 | TBD | Pending |
-| FOUND-03 | TBD | Pending |
-| FOUND-04 | TBD | Pending |
-| FOUND-05 | TBD | Pending |
-| FOUND-06 | TBD | Pending |
-| FOUND-07 | TBD | Pending |
-| FOUND-08 | TBD | Pending |
-| FOUND-09 | TBD | Pending |
-| INV-01 | TBD | Pending |
-| INV-02 | TBD | Pending |
-| INV-03 | TBD | Pending |
-| INV-04 | TBD | Pending |
-| INV-05 | TBD | Pending |
-| DEPS-01 | TBD | Pending |
-| DEPS-02 | TBD | Pending |
-| DEPS-03 | TBD | Pending |
-| DEPS-04 | TBD | Pending |
-| DEPS-05 | TBD | Pending |
-| DEPS-06 | TBD | Pending |
-| DEPS-07 | TBD | Pending |
-| DEPS-08 | TBD | Pending |
-| DEPS-09 | TBD | Pending |
-| API-01 | TBD | Pending |
-| API-02 | TBD | Pending |
-| API-03 | TBD | Pending |
-| API-04 | TBD | Pending |
-| API-05 | TBD | Pending |
-| DUP-01 | TBD | Pending |
-| DUP-02 | TBD | Pending |
-| DUP-03 | TBD | Pending |
-| DUP-04 | TBD | Pending |
-| DUP-05 | TBD | Pending |
-| HEALTH-01 | TBD | Pending |
-| HEALTH-02 | TBD | Pending |
-| HEALTH-03 | TBD | Pending |
-| HEALTH-04 | TBD | Pending |
-| HEALTH-05 | TBD | Pending |
-| HEALTH-06 | TBD | Pending |
-| HEALTH-07 | TBD | Pending |
-| HEALTH-08 | TBD | Pending |
-| REP-01 | TBD | Pending |
-| REP-02 | TBD | Pending |
-| REP-03 | TBD | Pending |
-| REP-04 | TBD | Pending |
-| REP-05 | TBD | Pending |
-| REP-06 | TBD | Pending |
-| REP-07 | TBD | Pending |
-| REP-08 | TBD | Pending |
-| REP-09 | TBD | Pending |
-| REP-10 | TBD | Pending |
-| REP-11 | TBD | Pending |
-| OPS-01 | TBD | Pending |
-| OPS-02 | TBD | Pending |
-| OPS-03 | TBD | Pending |
+| FOUND-01 | Phase 1 | Pending |
+| FOUND-02 | Phase 1 | Pending |
+| FOUND-03 | Phase 1 | Pending |
+| FOUND-04 | Phase 1 | Pending |
+| FOUND-05 | Phase 1 | Pending |
+| FOUND-06 | Phase 1 | Pending |
+| FOUND-07 | Phase 1 | Pending |
+| FOUND-08 | Phase 1 | Pending |
+| FOUND-09 | Phase 1 | Pending |
+| INV-01 | Phase 1 | Pending |
+| INV-02 | Phase 1 | Pending |
+| INV-03 | Phase 1 | Pending |
+| INV-04 | Phase 1 | Pending |
+| INV-05 | Phase 1 | Pending |
+| DEPS-01 | Phase 2 | Pending |
+| DEPS-02 | Phase 2 | Pending |
+| DEPS-03 | Phase 2 | Pending |
+| DEPS-04 | Phase 2 | Pending |
+| DEPS-05 | Phase 2 | Pending |
+| DEPS-06 | Phase 2 | Pending |
+| DEPS-07 | Phase 2 | Pending |
+| DEPS-08 | Phase 2 | Pending |
+| DEPS-09 | Phase 2 | Pending |
+| API-01 | Phase 3 | Pending |
+| API-02 | Phase 3 | Pending |
+| API-03 | Phase 3 | Pending |
+| API-04 | Phase 3 | Pending |
+| API-05 | Phase 3 | Pending |
+| DUP-01 | Phase 3 | Pending |
+| DUP-02 | Phase 3 | Pending |
+| DUP-03 | Phase 3 | Pending |
+| DUP-04 | Phase 3 | Pending |
+| DUP-05 | Phase 3 | Pending |
+| HEALTH-01 | Phase 2 | Pending |
+| HEALTH-02 | Phase 2 | Pending |
+| HEALTH-03 | Phase 2 | Pending |
+| HEALTH-04 | Phase 2 | Pending |
+| HEALTH-05 | Phase 2 | Pending |
+| HEALTH-06 | Phase 2 | Pending |
+| HEALTH-07 | Phase 2 | Pending |
+| HEALTH-08 | Phase 2 | Pending |
+| REP-01 | Phase 2 | Pending |
+| REP-02 | Phase 2 | Pending |
+| REP-03 | Phase 2 | Pending |
+| REP-04 | Phase 2 | Pending |
+| REP-05 | Phase 2 | Pending |
+| REP-06 | Phase 2 | Pending |
+| REP-07 | Phase 2 | Pending |
+| REP-08 | Phase 2 | Pending |
+| REP-09 | Phase 2 | Pending |
+| REP-10 | Phase 2 | Pending |
+| REP-11 | Phase 2 | Pending |
+| OPS-01 | Phase 1 | Pending |
+| OPS-02 | Phase 1 | Pending |
+| OPS-03 | Phase 1 | Pending |
 
 **Coverage:**
 - v1 requirements: 55 total
-- Mapped to phases: 0 (roadmapper will fill)
-- Unmapped: 55 (populated by roadmapper)
+- Mapped to phases: 55
+- Unmapped: 0
+
+| Phase | Requirements | Count |
+|-------|-------------|-------|
+| Phase 1 — Foundation | FOUND-01 to FOUND-09, INV-01 to INV-05, OPS-01 to OPS-03 | 17 |
+| Phase 2 — Package Graph + Killer Demo | DEPS-01 to DEPS-09, HEALTH-01 to HEALTH-08, REP-01 to REP-11 | 28 |
+| Phase 3 — Full Relationship Map | API-01 to API-05, DUP-01 to DUP-05 | 10 |
 
 ---
 *Requirements defined: 2026-04-19*
-*Last updated: 2026-04-19 after initial definition*
+*Last updated: 2026-04-19 after roadmap creation — all 55 v1 requirements mapped*
