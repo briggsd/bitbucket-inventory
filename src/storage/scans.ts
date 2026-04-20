@@ -79,3 +79,20 @@ export function listInProgressScans(
     `)
     .all(workspace) as Array<{ id: number; started_at: string }>;
 }
+
+// Streaming counter update used by the orchestrator during the per-repo loop. Updates are
+// incremental so a crash leaves partial counters on the in_progress row — which is fine
+// because the row never participates in `latest_complete_scan` reads.
+//
+// SQLi note (T-02-07): `counter` is typed as a string-literal union. TypeScript forbids
+// arbitrary strings at every call site, so the `${counter}` interpolation cannot smuggle user
+// input — the value is constrained to four known column identifiers at the type boundary.
+export type ScanCounter =
+  | "repo_count_ok"
+  | "repo_count_failed"
+  | "repo_count_cached"
+  | "rate_limit_429s";
+
+export function incrementCounter(db: Db, scanId: number, counter: ScanCounter, n = 1): void {
+  db.prepare(`UPDATE scans SET ${counter} = ${counter} + ? WHERE id = ?`).run(n, scanId);
+}
